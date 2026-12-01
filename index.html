@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Germany_Plus — Побутова техніка з Європи</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: #0a0e27;
+  color: #fff;
+  min-height: 100vh;
+  padding-bottom: 40px;
+}
+.header {
+  padding: 20px 16px 12px;
+  text-align: center;
+  background: linear-gradient(180deg, #0a0e27, transparent);
+}
+.logo { font-size: 26px; font-weight: 900; letter-spacing: -1px; }
+.logo span { color: #00ff9d; }
+.subtitle { font-size: 13px; color: #a0aec0; margin-top: 4px; }
+
+.categories {
+  display: flex; gap: 8px; padding: 12px 16px 16px;
+  overflow-x: auto; scrollbar-width: none;
+}
+.categories::-webkit-scrollbar { display: none; }
+.cat-btn {
+  flex-shrink: 0; padding: 10px 18px; border-radius: 24px;
+  border: 1px solid rgba(0, 240, 255, 0.3);
+  background: rgba(255,255,255,0.08); color: #fff;
+  font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.cat-btn.active {
+  background: linear-gradient(90deg, #00f0ff, #00ff9d);
+  color: #0a0e27; border-color: transparent; font-weight: 700;
+}
+
+.products { padding: 0 16px 30px; display: grid; gap: 16px; }
+.product-card {
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 18px; overflow: hidden; cursor: pointer;
+}
+.product-img { width: 100%; height: 220px; object-fit: contain; background: #1a1f3a; }
+.modal-img { width: 100%; max-height: 340px; object-fit: contain; border-radius: 14px; margin-bottom: 10px; background: #1a1f3a; }
+.gallery { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 14px; }
+.gallery img { height: 64px; width: 64px; object-fit: cover; border-radius: 8px; cursor: pointer; border: 2px solid transparent; flex-shrink: 0; }
+.gallery img.active { border-color: #00ff9d; }
+.product-info { padding: 14px; }
+.product-title { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+.product-price { font-size: 22px; font-weight: 800; color: #00ff9d; margin-bottom: 8px; }
+.product-meta { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #a0aec0; }
+.badge { background: #00ff9d; color: #0a0e27; font-size: 11px; padding: 3px 10px; border-radius: 10px; font-weight: 800; }
+
+.modal {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+  z-index: 100; display: none; align-items: flex-end;
+}
+.modal.active { display: flex; }
+.modal-content {
+  background: #12162e; width: 100%; max-height: 92vh;
+  border-radius: 24px 24px 0 0; overflow-y: auto;
+  padding: 24px 16px 50px; position: relative;
+}
+.modal-img { width: 100%; height: 240px; object-fit: cover; border-radius: 14px; margin-bottom: 16px; }
+.modal h2 { font-size: 22px; margin-bottom: 8px; }
+.modal .price { font-size: 28px; font-weight: 800; color: #00ff9d; margin-bottom: 14px; }
+.modal .desc { font-size: 15px; line-height: 1.55; margin-bottom: 18px; color: #e2e8f0; }
+.contact-btn, .admin-btn, .save-btn {
+  width: 100%; padding: 16px; border: none; border-radius: 14px;
+  font-size: 16px; font-weight: 800; cursor: pointer;
+}
+.contact-btn { background: linear-gradient(90deg, #00f0ff, #00ff9d); color: #0a0e27; }
+.admin-btn { background: rgba(255,255,255,0.1); color: #fff; margin-top: 20px; }
+.save-btn { background: #00ff9d; color: #0a0e27; margin-top: 12px; }
+.close-btn {
+  position: absolute; top: 14px; right: 16px;
+  background: rgba(255,255,255,0.15); border: none;
+  width: 36px; height: 36px; border-radius: 50%;
+  color: #fff; font-size: 18px; cursor: pointer;
+}
+.form-group { margin-bottom: 14px; }
+.form-group label { display: block; margin-bottom: 6px; font-size: 14px; color: #a0aec0; }
+.form-group input, .form-group select, .form-group textarea {
+  width: 100%; padding: 12px; border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.15);
+  background: rgba(255,255,255,0.06); color: #fff; font-size: 15px;
+}
+.form-group textarea { min-height: 80px; resize: vertical; }
+.empty { text-align: center; padding: 80px 20px; color: #a0aec0; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">Germany<span>_Plus</span></div>
+  <div class="subtitle">Побутова техніка з Європи · Гарантія 3 місяці</div>
+</div>
+
+<div class="categories" id="categories"></div>
+<div class="products" id="products"></div>
+
+<div style="padding: 0 16px;">
+  <button class="admin-btn" onclick="openAdmin()">+ Додати товар (адмін)</button>
+</div>
+
+<!-- Product Modal -->
+<div class="modal" id="modal">
+  <div class="modal-content">
+    <button class="close-btn" onclick="closeModal()">✕</button>
+    <img class="modal-img" id="modalImg" src="" alt="">
+<div class="gallery" id="gallery"></div>
+    <h2 id="modalTitle"></h2>
+    <div class="price" id="modalPrice"></div>
+    <div class="desc" id="modalDesc"></div>
+    <div id="modalSeller" style="margin-bottom:18px;font-size:14px;color:#a0aec0;"></div>
+    <button class="contact-btn" onclick="contactSeller()">Написати продавцю</button>
+  </div>
+</div>
+
+<!-- Admin Modal -->
+<div class="modal" id="adminModal">
+  <div class="modal-content">
+    <button class="close-btn" onclick="closeAdmin()">✕</button>
+    <h2 style="margin-bottom:16px;">Додати товар</h2>
+    <div id="adminForm">
+      <div class="form-group">
+        <label>Пароль</label>
+        <input type="password" id="adminPass" placeholder="Введіть пароль">
+      </div>
+      <button class="save-btn" onclick="checkPass()">Увійти</button>
+    </div>
+    <div id="addForm" style="display:none;">
+      <div class="form-group">
+        <label>Категорія</label>
+        <select id="catSelect">
+          <option value="fridge">Холодильники</option>
+          <option value="tv">Телевізори</option>
+          <option value="washer">Пральні машини</option>
+          <option value="dryer">Сушильні машини</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Назва</label>
+        <input type="text" id="titleInput" placeholder="Наприклад: Bosch 9 кг">
+      </div>
+      <div class="form-group">
+        <label>Ціна</label>
+        <input type="text" id="priceInput" placeholder="16 800 грн">
+      </div>
+      <div class="form-group">
+        <label>Опис</label>
+        <textarea id="descInput" placeholder="Стан, комплектація, гарантія..."></textarea>
+      </div>
+      <div class="form-group">
+        <label>Фото (до 6 шт, хороша якість)</label>
+        <input type="file" id="photoInput" accept="image/*" multiple>
+      </div>
+      <button class="save-btn" onclick="addProduct()">Додати товар</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const tg = window.Telegram.WebApp;
+tg.ready();
+tg.expand();
+
+const ADMIN_PASS = 'germany2026';
+
+const categories = [
+  { id: 'fridge', name: 'Холодильники' },
+  { id: 'tv', name: 'Телевізори' },
+  { id: 'washer', name: 'Пральні машини' },
+  { id: 'dryer', name: 'Сушильні машини' }
+];
+
+let products = JSON.parse(localStorage.getItem('gp_products')) || {
+  fridge: [],
+  tv: [],
+  washer: [],
+  dryer: []
+};
+
+let currentCat = 'fridge';
+let currentProduct = null;
+
+function saveProducts() {
+  localStorage.setItem('gp_products', JSON.stringify(products));
+}
+
+function renderCategories() {
+  document.getElementById('categories').innerHTML = categories.map(cat => `
+    <button class="cat-btn ${cat.id === currentCat ? 'active' : ''}" onclick="selectCat('${cat.id}')">
+      ${cat.name}
+    </button>
+  `).join('');
+}
+
+function renderProducts() {
+  const list = products[currentCat] || [];
+  const container = document.getElementById('products');
+  if (!list.length) {
+    container.innerHTML = '<div class="empty">Поки що немає оголошень у цьому розділі</div>';
+    return;
+  }
+  container.innerHTML = list.map((p, i) => `
+    <div class="product-card" onclick="openProduct(${i})">
+      <img class="product-img" src="${p.image}" alt="${p.title}" loading="lazy">
+      <div class="product-info">
+        <div class="product-title">${p.title}</div>
+        <div class="product-price">${p.price}</div>
+        <div class="product-meta">
+          <span>Germany_Plus</span>
+          <span class="badge">Перевірений</span>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function selectCat(id) {
+  currentCat = id;
+  renderCategories();
+  renderProducts();
+  tg.HapticFeedback.impactOccurred('light');
+}
+
+function openProduct(index) {
+  currentProduct = products[currentCat][index];
+  const images = currentProduct.images || [currentProduct.image];
+  document.getElementById('modalImg').src = images[0];
+  document.getElementById('modalTitle').textContent = currentProduct.title;
+  document.getElementById('modalPrice').textContent = currentProduct.price;
+  document.getElementById('modalDesc').textContent = currentProduct.desc;
+  document.getElementById('modalSeller').innerHTML = `
+    Продавець: <b>Germany_Plus</b><br>
+    <span style="color:#00ff9d">✅ Перевірений · Гарантія 3 місяці</span>
+  `;
+
+  const gallery = document.getElementById('gallery');
+  gallery.innerHTML = images.map((src, i) => `
+    <img src="${src}" class="${i===0?'active':''}" onclick="document.getElementById('modalImg').src='${src}'; this.parentElement.querySelectorAll('img').forEach(el=>el.classList.remove('active')); this.classList.add('active');">
+  `).join('');
+
+  document.getElementById('modal').classList.add('active');
+}
+
+function closeModal() { document.getElementById('modal').classList.remove('active'); }
+
+function openAdmin() { document.getElementById('adminModal').classList.add('active'); }
+function closeAdmin() { document.getElementById('adminModal').classList.remove('active'); }
+
+function checkPass() {
+  if (document.getElementById('adminPass').value === ADMIN_PASS) {
+    document.getElementById('adminForm').style.display = 'none';
+    document.getElementById('addForm').style.display = 'block';
+  } else {
+    tg.showAlert('Невірний пароль');
+  }
+}
+
+function addProduct() {
+  const files = Array.from(document.getElementById('photoInput').files);
+  const title = document.getElementById('titleInput').value.trim();
+  const price = document.getElementById('priceInput').value.trim();
+  const desc = document.getElementById('descInput').value.trim();
+  const cat = document.getElementById('catSelect').value;
+
+  if (!title || !price || files.length === 0) {
+    tg.showAlert('Заповніть назву, ціну і додайте хоча б одне фото');
+    return;
+  }
+  if (files.length > 6) {
+    tg.showAlert('Максимум 6 фото на одну позицію');
+    return;
+  }
+
+  Promise.all(files.map(f => compressImage(f, 1200, 0.75))).then(images => {
+    if (!products[cat]) products[cat] = [];
+    products[cat].unshift({
+      title,
+      price,
+      desc: desc || 'Гарантія 3 місяці',
+      image: images[0],
+      images: images,
+      seller: 'Germany_Plus'
+    });
+    saveProducts();
+    closeAdmin();
+    selectCat(cat);
+    tg.showAlert('Товар додано!');
+    document.getElementById('titleInput').value = '';
+    document.getElementById('priceInput').value = '';
+    document.getElementById('descInput').value = '';
+    document.getElementById('photoInput').value = '';
+  });
+}
+
+function compressImage(file, maxWidth, quality) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      img.src = e.target.result;
+    };
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      let width = img.width;
+      let height = img.height;
+
+      if (width > maxWidth) {
+        height = Math.round((height * maxWidth) / width);
+        width = maxWidth;
+      }
+
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, width, height);
+      resolve(canvas.toDataURL('image/jpeg', quality));
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function contactSeller() {
+  if (!currentProduct) return;
+  const text = encodeURIComponent(`Добрий день! Цікавить позиція: ${currentProduct.title} (${currentProduct.price}). Чи можете зробити відеоогляд?`);
+  tg.openTelegramLink(`https://t.me/GermanyPlusBot?text=${text}`);
+}
+
+document.getElementById('modal').addEventListener('click', e => {
+  if (e.target.id === 'modal') closeModal();
+});
+document.getElementById('adminModal').addEventListener('click', e => {
+  if (e.target.id === 'adminModal') closeAdmin();
+});
+
+renderCategories();
+renderProducts();
+</script>
+</body>
+</html>
